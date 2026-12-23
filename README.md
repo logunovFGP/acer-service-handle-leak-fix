@@ -30,6 +30,8 @@ This shows the five processes with the most handles:
 Get-Process | Sort-Object HandleCount -Descending | Select-Object -First 5 Name, Id, HandleCount
 ```
 
+More detail, a one-minute test and how to tell it from other leaks: [SYMPTOMS.md](SYMPTOMS.md).
+
 ## Affected computers
 
 | Computer | Windows | What was seen | Source |
