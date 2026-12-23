@@ -39,6 +39,7 @@ Then run the [check script](README.md#check-your-computer-first). It tells you w
 
 - `mtkbtsvc.exe` is at the top of the list: that is the MediaTek Bluetooth service, see [mtkbtsvc-handle-leak-fix](https://github.com/logunovFGP/mtkbtsvc-handle-leak-fix). Several owners of Acer laptops report both leaks.
 - The handle counts are normal, but the nonpaged pool still grows: the cause is a driver, and this patch will not help. Microsoft explains how to find it [with PoolMon](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/using-poolmon-to-find-a-kernel-mode-memory-leak).
+- NitroSense or PredatorSense shows `--` instead of temperatures and 0 RPM, and the fan buttons do nothing: the app may have got stuck when `AASSvc` was restarted, for example by this patch or by the usual workaround. End `NitroSense.exe` in Task Manager and open it again.
 - One process uses gigabytes of memory by itself: that is an ordinary memory leak in that program.
 
 ## For AI agents and support scripts

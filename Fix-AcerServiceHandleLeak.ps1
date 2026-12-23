@@ -270,3 +270,5 @@ switch ($Action) {
         if ($failed) { exit 1 }
     }
 }
+
+if ($Action -in 'Install', 'Uninstall') { Write-Host 'Now restart NitroSense or PredatorSense. If it was open, it may show no sensor data and ignore the fan buttons until then.' }

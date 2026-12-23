@@ -11,7 +11,7 @@ Binary patch for two Acer background services, Acer Agent Service (`AASSvc`) and
 
 These services come with NitroSense and PredatorSense laptops. This is an unofficial fix, not made or endorsed by Acer. No Acer files are included: the script changes a copy of the file that is already on your computer.
 
-> **Status: early.** Checked in an emulator and installed on one laptop on 23 December 2026, see [the results](#with-the-patch-installed). A restart, long uptime, fan control and sleep have not been tested yet.
+> **Status: early.** Checked in an emulator and installed on one laptop on 23 December 2026, see [the results](#with-the-patch-installed). Fan control works, after [restarting NitroSense](#install-and-roll-back). A restart, long uptime and sleep have not been tested yet.
 
 > [!WARNING]
 > **An update can undo this patch.** Windows Update, NitroSense, PredatorSense or an Acer driver update can replace the files or point the service back at Acer's own file. The leak then comes back without any message. After every such update, [run the check again](#check-your-computer-first).
@@ -83,6 +83,9 @@ powershell -ExecutionPolicy Bypass -File .\Fix-AcerServiceHandleLeak.ps1
 `Handles` in the same report shows the leak. The patched services held about 120 on the test laptop; tens of thousands means a leak.
 
 ## Install and roll back
+
+> [!IMPORTANT]
+> **Restart NitroSense or PredatorSense after installing and after rolling back.** Both restart Acer's services, and an app that was open at that moment can stay stuck: `--` instead of temperatures, 0 RPM, and fan buttons that do nothing. Closing the window may not be enough, so end `NitroSense.exe` in Task Manager and open it again, or restart the laptop.
 
 In PowerShell opened as administrator:
 
@@ -269,7 +272,9 @@ uv run --with pefile --with unicorn verify/emulate.py <original.exe> .\patched\A
 ## Known issues and limits
 
 - When a Windows call fails while `AASSvc` starts a program, Acer's code can still lose a handle or two. The patch does not cover these rare cases.
-- Not tested yet: a restart and long uptime with the patch, fan control, sleep and hibernation.
+- NitroSense 5.0.1327.0 got stuck on the test laptop after the installation had restarted `AASSvc`. The patched service still answered every request, and restarting the app solved it. In the app's code, the sensor display waits for each reply without a time limit, so any restart of `AASSvc` can probably cause this, also without the patch.
+- Fan control with the patch, tested in NitroSense: Max took both fans from about 2,400 to 6,800 RPM within 5 seconds, and Auto brought them back down.
+- Not tested yet: a restart and long uptime with the patch, sleep and hibernation.
 - `Acer Incorporated Extension Driver Update (1.2.112.0)` from Windows Update does not fix the leak. On the test laptop it left both service files unchanged, so the patch still fits. See [the measurements](#after-the-acer-update-121120-still-leaking).
 - The patch breaks the file's digital signature. Windows still starts it by default, but Smart App Control, an application control policy or security software may block it.
 - An update can undo the patch, see the warning at the top.
