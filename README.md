@@ -1,8 +1,8 @@
-# Acer service handle leak fix (ASMSvc, AASSvc)
+# AcerCentralService.exe and AcerSystemCentralService.exe handle leak fix
 
 [Русская версия](README.ru.md)
 
-Binary patch for two Acer background services that open a handle to every running process and never close it. After a few days of uptime each service holds around a million handles.
+Binary patch for two Acer background services, Acer Agent Service (`AASSvc`) and Acer System Monitor Service (`ASMSvc`), that open a handle to every running process and never close it. After a few days of uptime each service holds around a million handles.
 
 | Service | Display name | File |
 |---|---|---|
@@ -12,6 +12,36 @@ Binary patch for two Acer background services that open a handle to every runnin
 These services come with NitroSense and PredatorSense laptops. This is an unofficial fix, not made or endorsed by Acer. No Acer files are included: the script changes a copy of the file that is already on your computer.
 
 > **Status: early.** Checked in an emulator and in one live run of about 45 seconds on one laptop. Long uptime, fan control and sleep have not been tested yet.
+
+> [!WARNING]
+> **An update can undo this patch.** Windows Update, NitroSense, PredatorSense or an Acer driver update can replace the files or point the service back at Acer's own file. The leak then comes back without any message. After every such update, [run the check again](#check-your-computer-first).
+
+## Symptoms
+
+- `AcerCentralService.exe` or `AcerSystemCentralService.exe` holds tens of thousands to millions of handles. To see it, open Task Manager, Details, right-click a column header, Select columns, Handles.
+- The total number of handles (Task Manager, Performance, CPU) grows until you restart Windows.
+- The laptop gets slow or unstable after a day or more without a restart. Owners report this; it was not measured here.
+- Both processes look harmless in the process list, with 2 to 3 MB of memory each.
+- Turning the services off stops the leak, but NitroSense may lose fan control. One owner saw the CPU and GPU go above 90 °C.
+
+This shows the five processes with the most handles:
+
+```powershell
+Get-Process | Sort-Object HandleCount -Descending | Select-Object -First 5 Name, Id, HandleCount
+```
+
+## Affected computers
+
+| Computer | Windows | What was seen | Source |
+|---|---|---|---|
+| **Acer Nitro 16 AN16-41** | 11 26H2 | 1,075,353 and 871,910 handles after 77 hours | [Measured here](#measurements), patch written and tested on it |
+| **Acer Nitro V 15 ANV15-51** | 11 Pro | The same two file versions. About 33,000 handles per hour in each service | [Complaint to Acer Brazil](https://www.reclameaqui.com.br/acer-brasil/notebook-nitro-anv15-51-servicos-da-acer-com-vazamento-de-handles-e-o-controle-das-ventoinhas-depende-deles_KlyBy8u4Ep7acFNi/) (Portuguese) |
+| **Acer Nitro V 17 AI ANV17-61** | not stated | 2,332,520 handles in `AcerCentralService.exe`, 301,206 in `AcerSystemCentralService.exe` | [Acer support page, user reports](https://www.acer.com/au-en/support/product-support/Acer_Nitro_V_17_AI/community) (figures from a search engine excerpt, the page itself was not opened) |
+| **Acer Predator Helios Neo 16 PHN16-71** | 10 22H2 | Leak in `AcerCentralService.exe`, no numbers | [PreySense issue 148](https://github.com/hammadzaigham/PreySense/issues/148) |
+| Acer, model not stated | not stated | 11.86 million handles in the whole system after 8.5 days, 2.4 GB of nonpaged pool. 190,000 handles after restarting both services and `mtkbtsvc` | [Restart script with notes](https://github.com/presidentoko/bangkokbotoxclinic/blob/main/scripts/reset-leaky-services.ps1) (Korean) |
+| Acer with NitroSense, model not stated | not stated | About 55,000 handles per hour in `AcerSystemCentralService` and `mtkbtsvc` together | [Diagnosis notes](https://github.com/rodrigolinss/controle-horas-wifi/blob/main/docs/OTIMIZACOES.md) (Portuguese) |
+
+The patch has been tried only on the first one. The others may have a different file, so let the check decide. If your model is missing, [open an issue](https://github.com/logunovFGP/acer-service-handle-leak-fix/issues) with the output of the check.
 
 ## Supported files
 
@@ -42,6 +72,10 @@ powershell -ExecutionPolicy Bypass -File .\Fix-AcerServiceHandleLeak.ps1
 | `SUPPORTED, not patched` | Exactly the file this patch was written for |
 | `NOT SUPPORTED, do not patch` | Another version. The script exits with code 1 and will refuse to install |
 | `PATCHED` | The patched copy is in use |
+| `PATCH OVERWRITTEN by an update, this file is SUPPORTED` | An update brought back the same Acer file. Install again |
+| `PATCH OVERWRITTEN by an update, the new file is NOT SUPPORTED` | An update brought a new Acer file. The patch cannot be used with it. Run the rollback script to clear the mark, then watch the handle count to see whether Acer fixed the leak |
+| `PATCHED, but an update replaced the original file` | The patched copy of the old version is still in use. Run the rollback script, then check again |
+| `FILE MISSING` | The service points to a file that is gone, for example because the patch folder was deleted. Run the rollback script |
 
 `Handles` in the same report shows the leak. The patched services held about 120 on the test laptop; tens of thousands means a leak.
 
@@ -51,7 +85,12 @@ In PowerShell opened as administrator:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Fix-AcerServiceHandleLeak.ps1 -Action Install
-powershell -ExecutionPolicy Bypass -File .\Fix-AcerServiceHandleLeak.ps1 -Action Uninstall
+```
+
+To undo it:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Rollback-AcerServiceHandleLeak.ps1
 ```
 
 `Install` does the following:
@@ -62,7 +101,7 @@ powershell -ExecutionPolicy Bypass -File .\Fix-AcerServiceHandleLeak.ps1 -Action
 4. Marks the service, so that you, an administrator or an AI agent can find out where the file came from:
 
 ```text
-PATCHED, not the vendor's original file: handle leak fix v0.1.0. Source and rollback: https://github.com/logunovFGP/acer-service-handle-leak-fix
+PATCHED, not the vendor's original file: handle leak fix v0.2.0. Source and rollback: https://github.com/logunovFGP/acer-service-handle-leak-fix
 ```
 
 The mark is the service description, visible in `services.msc`. `patch-info.json` next to the patched file keeps the hashes, the original path and the original description. To list marked services:
@@ -70,6 +109,15 @@ The mark is the service description, visible in `services.msc`. `patch-info.json
 ```powershell
 Get-CimInstance Win32_Service | Where-Object Description -like 'PATCHED*' | Format-List Name, Description, PathName
 ```
+
+[`Rollback-AcerServiceHandleLeak.ps1`](Rollback-AcerServiceHandleLeak.ps1) does the following:
+
+- Restores the original path and description that `Install` saved, then restarts the services.
+- If `patch-info.json` is lost or damaged, finds Acer's original file by its SHA-256. The description then stays empty.
+- If an update has already replaced the patch, keeps the updated path and only restores the description.
+- Does nothing to a service that is not patched.
+
+Roll back before you install an Acer driver update yourself.
 
 ## The bug
 
@@ -86,15 +134,28 @@ for (i = 0; i < count; i++) {
 }
 ```
 
-This is a reconstruction from the machine code, not Acer's source. One pass loses one handle for every process the service can open, and the pass is repeated while the helper starts, up to 20 times in `AASSvc`.
+This is a reconstruction from the machine code, not Acer's source. One pass loses one handle for every process the service can open. The pass is repeated while the helper starts, up to 20 times in `AASSvc`, and then again and again for as long as the service runs.
 
-Measured on the test laptop:
+## Measurements
 
-| | `ASMSvc` | `AASSvc` |
+Handles held by the original services on the Nitro 16 AN16-41:
+
+| Time since the service started | `ASMSvc` | `AASSvc` |
 |---|---|---|
-| Original, 77 hours after boot | 1,075,000 | 872,000 |
-| Original, 46 seconds after a restart | 1,832 | 975 |
-| Patched, about 45 seconds after a restart | 116 | 118 |
+| 46 seconds | 1,832 | 975 |
+| 8 minutes | 8,535 | 7,658 |
+| 1 hour 9 minutes | 22,248 | 16,382 |
+| 2 hours 44 minutes | 52,392 | 38,365 |
+| 3 hours | 57,104 | 41,800 |
+| 76.9 hours | 1,075,353 | 871,910 |
+| Average per hour over 76.9 hours | about 14,000 | about 11,300 |
+| **Patched, about 45 seconds** | **116** | **118** |
+
+The rows come from three separate runs on 22 and 23 December 2026, so they do not form one curve.
+
+- The count grows in jumps. In a one-minute sample with 453 running processes, each service gained about 825 handles at once, close to two for every process.
+- After 76.9 hours these two services and `mtkbtsvc.exe` held 2.84 of the 3.13 million handles in the whole system, 91%.
+- The effect on speed, battery life and temperature was not measured.
 
 ## The patch
 
@@ -133,20 +194,24 @@ Get-FileHash .\patched\*.exe
 uv run --with pefile --with unicorn verify/emulate.py <original.exe> .\patched\AcerCentralService.exe
 ```
 
-## Limits
+## Known issues and limits
 
+- Not tested yet: long uptime with the patch, fan control, sleep and hibernation.
+- Windows Update offers Acer Agent 1.2.112.0 on the test laptop. Whether it fixes the leak has not been checked. The patch refuses its files.
 - The patch breaks the file's digital signature. Windows still starts it by default, but Smart App Control, an application control policy or security software may block it.
-- An Acer driver update can point the service back at a new original. Run the check again after updates.
+- An update can undo the patch, see the warning at the top.
 - Provided without warranty. Do not redistribute the patched `.exe` files, they are Acer's.
 
 ## Related
 
-- [PreySense issue 148](https://github.com/hammadzaigham/PreySense/issues/148): the `AcerCentralService.exe` leak on a Predator PHN16-71 with Windows 10. The workaround there is to turn the service off.
-- [mtkbtsvc-handle-leak-fix](https://github.com/logunovFGP/mtkbtsvc-handle-leak-fix): a similar leak in the MediaTek Bluetooth service, found on the same laptop.
+- Every report found so far is linked in [Affected computers](#affected-computers). Acer's answer to the ANV15-51 complaint was about the expired warranty, not about the leak. No fixed version from Acer was found.
+- [mtkbtsvc-handle-leak-fix](https://github.com/logunovFGP/mtkbtsvc-handle-leak-fix): a similar leak in the MediaTek Bluetooth service, found on the same laptop. Several of the reports above name all three services.
 
 ## Search terms
 
-AcerCentralService.exe high handle count, AcerSystemCentralService.exe handle leak, ASMSvc handle leak, AASSvc handle leak, Acer Agent Service memory leak, Acer System Monitor Service memory leak, NitroSense handle leak, PredatorSense handle leak, millions of handles Windows 11, Acer Nitro slow after several days, утечка дескрипторов Acer, утечка хендлов AcerCentralService, AcerCentralService 句柄泄漏.
+AcerCentralService.exe high handle count, AcerCentralService.exe memory leak, AcerSystemCentralService.exe handle leak, AcerSystemCentralService.exe high memory, ASMSvc handle leak, AASSvc handle leak, Acer Agent Service memory leak, Acer System Monitor Service memory leak, NitroSense handle leak, PredatorSense handle leak, millions of handles Windows 11, high nonpaged pool Acer laptop, Acer Nitro slow after several days, Acer Nitro RAM full but no process uses it, Acer Nitro V 15 ANV15-51 handle leak, Acer Nitro V 17 AI ANV17-61 handle leak, Acer Nitro 16 AN16-41 handle leak, Predator Helios Neo 16 PHN16-71 handle leak.
+
+Утечка дескрипторов Acer, утечка хендлов AcerCentralService, Acer Nitro тормозит через несколько дней. Vazamento de handles Acer, AcerCentralService.exe vazamento de memória, notebook Acer Nitro lento. AcerCentralService 句柄泄漏, 宏碁 句柄数 过高. AcerCentralService 핸들 누수.
 
 ## License
 

@@ -44,9 +44,11 @@ $Services = @(
     }
 )
 
-$Version = '0.1.0'
+$Version = '0.2.0'
 $Source = 'https://github.com/logunovFGP/acer-service-handle-leak-fix'
-$InstallRoot = Join-Path $env:ProgramFiles 'AcerServiceHandleLeakFix'
+# ProgramW6432: the same folder from 32-bit PowerShell too.
+$InstallRoot = Join-Path $(if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }) 'AcerServiceHandleLeakFix'
+$Mark = "PATCHED, not the vendor's original file"
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -108,19 +110,57 @@ function Get-PatchedBytes($Service, $Path) {
     , $bytes
 }
 
+function Get-FileSha256($Path) { if (Test-Path $Path) { Get-Sha256 ([IO.File]::ReadAllBytes($Path)) } }
+
+# What Install saved about the original service, or nothing when it is lost or damaged.
+function Get-Record($Service) {
+    $file = Join-Path (Join-Path $InstallRoot $Service.Name) 'patch-info.json'
+    if (-not (Test-Path $file)) { return }
+    try {
+        $record = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
+        $null = $record.OriginalDescription # strict mode: throws when the field is missing
+        if ($record.OriginalCommand) { $record }
+    } catch { Write-Warning "$file is damaged and will be ignored." }
+}
+
+function Get-VendorFiles($Service) {
+    $system = Join-Path $env:SystemRoot 'System32'
+    $store = Join-Path $system 'DriverStore\FileRepository\*'
+    Get-Item (Join-Path $system $Service.File), (Join-Path $store $Service.File), (Join-Path $store "x64\$($Service.File)") -ErrorAction SilentlyContinue
+}
+
+function Get-OriginalCommand($Service, $Record) {
+    if ($Record -and (Test-Path $Record.OriginalCommand.Trim('"'))) { return $Record.OriginalCommand }
+    $file = Get-VendorFiles $Service | Where-Object { (Get-FileSha256 $_.FullName) -eq $Service.Before } | Select-Object -First 1
+    if (-not $file) { throw "The original $($Service.File) is no longer on this computer. Reinstall the vendor's driver." }
+    $file.FullName
+}
+
+function Get-Verdict($Service, $Hash) {
+    if (-not $Hash) { return 'FILE MISSING: roll back' }
+    $isMarked = (Get-ServiceDescription $Service.Name) -like "$Mark*"
+    if ($Hash -eq $Service.After) {
+        $record = Get-Record $Service
+        if ($record -and (Get-FileSha256 $record.OriginalCommand.Trim('"')) -ne $Service.Before) { return 'PATCHED, but an update replaced the original file: roll back, then check again' }
+        return 'PATCHED'
+    }
+    if ($Hash -eq $Service.Before) {
+        if ($isMarked) { return 'PATCH OVERWRITTEN by an update, this file is SUPPORTED: install again' }
+        return 'SUPPORTED, not patched'
+    }
+    if ($isMarked) { return 'PATCH OVERWRITTEN by an update, the new file is NOT SUPPORTED: roll back to clear the mark' }
+    'NOT SUPPORTED, do not patch'
+}
+
 function Get-Report($Service) {
     $path = (Get-ServiceCommand $Service.Name).Trim('"')
-    $hash = Get-Sha256 ([IO.File]::ReadAllBytes($path))
-    $verdict = switch ($hash) {
-        $Service.Before { 'SUPPORTED, not patched' }
-        $Service.After { 'PATCHED' }
-        default { 'NOT SUPPORTED, do not patch' }
-    }
+    $exists = Test-Path $path
+    $hash = Get-FileSha256 $path
     [pscustomobject]@{
-        Service = $Service.Name; Verdict = $verdict; Handles = Get-ServiceHandleCount $Service.Name; Path = $path
-        FileVersion = (Get-Item $path).VersionInfo.FileVersion; ExpectedVersion = $Service.FileVersion
+        Service = $Service.Name; Verdict = Get-Verdict $Service $hash; Handles = Get-ServiceHandleCount $Service.Name; Path = $path
+        FileVersion = if ($exists) { (Get-Item $path).VersionInfo.FileVersion }; ExpectedVersion = $Service.FileVersion
         Sha256 = $hash; ExpectedSha256 = $Service.Before; PatchedSha256 = $Service.After
-        Signature = (Get-AuthenticodeSignature $path).Status; Description = Get-ServiceDescription $Service.Name
+        Signature = if ($exists) { (Get-AuthenticodeSignature $path).Status }; Description = Get-ServiceDescription $Service.Name
     }
 }
 
@@ -132,6 +172,11 @@ function Install-Patch($Service) {
     if ($original -eq $target) { Write-Host "$($Service.Name): already installed."; return }
     $bytes = Get-PatchedBytes $Service $original
     $description = Get-ServiceDescription $Service.Name
+    if ($description -like "$Mark*") {
+        # Left over from a patch that an update has overwritten: keep the vendor's text, not our own mark.
+        $record = Get-Record $Service
+        $description = if ($record) { $record.OriginalDescription }
+    }
 
     New-Item -ItemType Directory -Force $folder | Out-Null
     if ($Service.CopyFolder) { Copy-Item (Join-Path (Split-Path $original) '*') $folder -Recurse -Force }
@@ -144,7 +189,7 @@ function Install-Patch($Service) {
     try {
         # The quotes matter: an unquoted path with spaces lets another program start in the service's place.
         Set-ServiceCommand $Service.Name "`"$target`""
-        Set-ServiceDescription $Service.Name "PATCHED, not the vendor's original file: handle leak fix v$Version. Source and rollback: $Source"
+        Set-ServiceDescription $Service.Name "${Mark}: handle leak fix v$Version. Source and rollback: $Source"
         Restart-AndConfirm $Service.Name
     } catch {
         Set-ServiceCommand $Service.Name $command
@@ -157,14 +202,20 @@ function Install-Patch($Service) {
 
 function Uninstall-Patch($Service) {
     $folder = Join-Path $InstallRoot $Service.Name
-    $record = Join-Path $folder 'patch-info.json'
-    if (-not (Test-Path $record)) { Write-Host "$($Service.Name): not installed."; return }
-    $info = Get-Content $record -Raw -Encoding UTF8 | ConvertFrom-Json
-    if (-not (Test-Path $info.OriginalCommand.Trim('"'))) { throw "The original file is gone: $($info.OriginalCommand). Reinstall the vendor's driver." }
-    Set-ServiceCommand $Service.Name $info.OriginalCommand
-    Set-ServiceDescription $Service.Name $info.OriginalDescription
-    Restart-AndConfirm $Service.Name
-    Write-Host "$($Service.Name): original restored. You can delete $folder."
+    $record = Get-Record $Service
+    $isMarked = (Get-ServiceDescription $Service.Name) -like "$Mark*"
+    $isPatched = (Get-ServiceCommand $Service.Name).Trim('"') -eq (Join-Path $folder $Service.File)
+    if (-not $isPatched -and -not $isMarked) { Write-Host "$($Service.Name): not patched, nothing to roll back."; return }
+
+    if ($isPatched) { Set-ServiceCommand $Service.Name (Get-OriginalCommand $Service $record) }
+    if ($isMarked) { Set-ServiceDescription $Service.Name $(if ($record) { $record.OriginalDescription }) }
+    if ($isPatched) {
+        Restart-AndConfirm $Service.Name
+        Write-Host "$($Service.Name): original restored. You can delete $folder."
+    } else {
+        # A driver update already moved the service to a vendor file. Going back to the recorded path would undo the update.
+        Write-Host "$($Service.Name): an update had already replaced the patch. Only the description was restored. You can delete $folder."
+    }
 }
 
 if ($Action -in 'Install', 'Uninstall') {
@@ -176,7 +227,7 @@ switch ($Action) {
     'Check' {
         $reports = @($Services | ForEach-Object { Get-Report $_ })
         $reports
-        if ($reports.Verdict -like 'NOT*') { exit 1 }
+        if ($reports.Verdict -match 'NOT SUPPORTED|MISSING') { exit 1 }
     }
     'Build' {
         New-Item -ItemType Directory -Force $OutputFolder | Out-Null
@@ -194,5 +245,11 @@ switch ($Action) {
         }
         $Services | ForEach-Object { Install-Patch $_ }
     }
-    'Uninstall' { $Services | ForEach-Object { Uninstall-Patch $_ } }
+    'Uninstall' {
+        $failed = 0
+        foreach ($service in $Services) {
+            try { Uninstall-Patch $service } catch { Write-Warning "$($service.Name): $_"; $failed++ }
+        }
+        if ($failed) { exit 1 }
+    }
 }
