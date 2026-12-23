@@ -49,6 +49,7 @@ Then run the [check script](README.md#check-your-computer-first). It tells you w
 | Files | `AcerCentralService.exe` 1.2.2108.0, `AcerSystemCentralService.exe` 1.0.1019.0 |
 | Vendor update that does not fix it | Acer Extension Driver Update 1.2.112.0 from Windows Update, tested on 23 December 2026: same service files, still leaking |
 | Leaking object type | Process handles from `OpenProcess`, never closed |
+| Remaining after the patch | `AASSvc` still gains about three handles per minute, from starting `AcerHardwareService.exe` once a minute |
 | Read-only check | `Fix-AcerServiceHandleLeak.ps1`, exit code 1 means the file is not supported |
 | Changes the system, ask the user first | `Fix-AcerServiceHandleLeak.ps1 -Action Install` |
 | Undo | `Rollback-AcerServiceHandleLeak.ps1` |

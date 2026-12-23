@@ -11,7 +11,7 @@ Binary patch for two Acer background services, Acer Agent Service (`AASSvc`) and
 
 These services come with NitroSense and PredatorSense laptops. This is an unofficial fix, not made or endorsed by Acer. No Acer files are included: the script changes a copy of the file that is already on your computer.
 
-> **Status: early.** Checked in an emulator and in one live run of about 45 seconds on one laptop. Long uptime, fan control and sleep have not been tested yet.
+> **Status: early.** Checked in an emulator and installed on one laptop on 23 December 2026, with the first 8 minutes measured. A small second leak in `AASSvc` remains, see [the results](#with-the-patch-installed). A restart, long uptime, fan control and sleep have not been tested yet.
 
 > [!WARNING]
 > **An update can undo this patch.** Windows Update, NitroSense, PredatorSense or an Acer driver update can replace the files or point the service back at Acer's own file. The leak then comes back without any message. After every such update, [run the check again](#check-your-computer-first).
@@ -159,6 +159,19 @@ The rows come from three separate runs on 22 and 23 December 2026, so they do no
 - After 76.9 hours these two services and `mtkbtsvc.exe` held 2.84 of the 3.13 million handles in the whole system, 91%.
 - The effect on speed, battery life and temperature was not measured.
 
+### With the patch installed
+
+Version 0.2.0, installed on 23 December 2026 on the same laptop with about 370 running processes:
+
+| Time since the service started | `ASMSvc` | `AASSvc` |
+|---|---|---|
+| 1.4 minutes, with 500 program starts in between | 114 | 116 |
+| 2.4 minutes | 112 | 119 |
+| 4.8 minutes | 112 | 124 |
+| 8 minutes | 110 | 133 |
+
+`ASMSvc` no longer grows. `AASSvc` still gains about three handles per minute, roughly 200 per hour instead of about 11,300. This is a second, much smaller leak in Acer's code, and this patch does not fix it yet: once a minute the service starts `AcerHardwareService.exe`, the new copy ends right away, and the service never closes the handles it got for it. The patch did not cause it. Windows prefetch records from 19 December, before the patch, show the original starting the same program at whole-minute intervals.
+
 ### After the Acer update 1.2.112.0: still leaking
 
 Tested on 23 December 2026 on Windows 11 build 26300.10251, after installing `Acer Incorporated Extension Driver Update (1.2.112.0)` from Windows Update and restarting:
@@ -212,7 +225,8 @@ uv run --with pefile --with unicorn verify/emulate.py <original.exe> .\patched\A
 
 ## Known issues and limits
 
-- Not tested yet: long uptime with the patch, fan control, sleep and hibernation.
+- `AASSvc` still leaks about three handles per minute after the patch, see [the results](#with-the-patch-installed).
+- Not tested yet: a restart and long uptime with the patch, fan control, sleep and hibernation.
 - `Acer Incorporated Extension Driver Update (1.2.112.0)` from Windows Update does not fix the leak. On the test laptop it left both service files unchanged, so the patch still fits. See [the measurements](#after-the-acer-update-121120-still-leaking).
 - The patch breaks the file's digital signature. Windows still starts it by default, but Smart App Control, an application control policy or security software may block it.
 - An update can undo the patch, see the warning at the top.
