@@ -159,6 +159,20 @@ The rows come from three separate runs on 22 and 23 December 2026, so they do no
 - After 76.9 hours these two services and `mtkbtsvc.exe` held 2.84 of the 3.13 million handles in the whole system, 91%.
 - The effect on speed, battery life and temperature was not measured.
 
+### After the Acer update 1.2.112.0: still leaking
+
+Tested on 23 December 2026 on Windows 11 build 26300.10251, after installing `Acer Incorporated Extension Driver Update (1.2.112.0)` from Windows Update and restarting:
+
+| Time since the service started | `ASMSvc` | `AASSvc` |
+|---|---|---|
+| 2.8 minutes | 1,382 | 1,165 |
+| 4.0 minutes | 2,046 | 1,650 |
+| 6.2 minutes | 2,686 | 2,121 |
+| 8.8 minutes | 3,318 | 2,586 |
+| Growth in the last 50 seconds | +317 | +235 |
+
+The update replaced only the extension package. Both service files kept the same version and SHA-256, and the service driver is still 1.2.108.3. The lower numbers than in the table above are therefore not a fix: the code is the same, and the growth depends on what the computer is doing. About 370 processes were running.
+
 ## The patch
 
 In each affected loop, the instruction right after `K32GetModuleBaseNameW` is replaced with a call to a small stub. The stub closes the handle and then runs the replaced instruction:
@@ -199,7 +213,7 @@ uv run --with pefile --with unicorn verify/emulate.py <original.exe> .\patched\A
 ## Known issues and limits
 
 - Not tested yet: long uptime with the patch, fan control, sleep and hibernation.
-- Windows Update offers Acer Agent 1.2.112.0 on the test laptop. Whether it fixes the leak has not been checked. The patch refuses its files.
+- `Acer Incorporated Extension Driver Update (1.2.112.0)` from Windows Update does not fix the leak. On the test laptop it left both service files unchanged, so the patch still fits. See [the measurements](#after-the-acer-update-121120-still-leaking).
 - The patch breaks the file's digital signature. Windows still starts it by default, but Smart App Control, an application control policy or security software may block it.
 - An update can undo the patch, see the warning at the top.
 - Provided without warranty. Do not redistribute the patched `.exe` files, they are Acer's.
