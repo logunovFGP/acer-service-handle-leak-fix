@@ -11,7 +11,7 @@ Binary patch for two Acer background services, Acer Agent Service (`AASSvc`) and
 
 These services come with NitroSense and PredatorSense laptops. This is an unofficial fix, not made or endorsed by Acer. No Acer files are included: the script changes a copy of the file that is already on your computer.
 
-> **Status: early.** Checked in an emulator and installed on one laptop on 23 December 2026, with the first 8 minutes measured. A small second leak in `AASSvc` remains, see [the results](#with-the-patch-installed). A restart, long uptime, fan control and sleep have not been tested yet.
+> **Status: early.** Checked in an emulator and installed on one laptop on 23 December 2026, see [the results](#with-the-patch-installed). A restart, long uptime, fan control and sleep have not been tested yet.
 
 > [!WARNING]
 > **An update can undo this patch.** Windows Update, NitroSense, PredatorSense or an Acer driver update can replace the files or point the service back at Acer's own file. The leak then comes back without any message. After every such update, [run the check again](#check-your-computer-first).
@@ -55,7 +55,7 @@ The patch works **only** with these exact files. The script compares the SHA-256
 | Driver package | `SysMonitorService.inf` 1.0.19.0 | `PredatorService.inf` 1.2.108.3 |
 | Size | 328,504 bytes | 327,472 bytes |
 | Original SHA-256 | `34A1BCF18E79CE4231248427B1A430B16F4545D4A15368F7A5E0934335A8D7CE` | `5BB16FA594878F7014BC61E2A7B2A6C6B640F0CE0E6A1BF1E18E440C3DD4C9F3` |
-| Patched SHA-256 | `1241F5EBFFB38024289037F3A20EE7F3047D022B9BBD7850BA5DEBB81DC4149D` | `165C9FF6CF25C7AC01BC250A36584FF09E5B5D7960E198505AF6DA4DEEE47A3A` |
+| Patched SHA-256 | `1241F5EBFFB38024289037F3A20EE7F3047D022B9BBD7850BA5DEBB81DC4149D` | `D6C79EB5C0C8D87AAAD4FA0C8BD831818F04C44F8C86A03B5887268EF933BBBE` |
 
 Written and tested on: Acer Nitro 16 AN16-41, Windows 11 26H2 build 26300.10251, x64.
 
@@ -74,6 +74,7 @@ powershell -ExecutionPolicy Bypass -File .\Fix-AcerServiceHandleLeak.ps1
 | `SUPPORTED, not patched` | Exactly the file this patch was written for |
 | `NOT SUPPORTED, do not patch` | Another version. The script exits with code 1 and will refuse to install |
 | `PATCHED` | The patched copy is in use |
+| `PATCHED by an older version` | A copy patched by version 0.2.0 or older is in use, which still has the smaller leak. Install again to upgrade |
 | `PATCH OVERWRITTEN by an update, this file is SUPPORTED` | An update brought back the same Acer file. Install again |
 | `PATCH OVERWRITTEN by an update, the new file is NOT SUPPORTED` | An update brought a new Acer file. The patch cannot be used with it. Run the rollback script to clear the mark, then watch the handle count to see whether Acer fixed the leak |
 | `PATCHED, but an update replaced the original file` | The patched copy of the old version is still in use. Run the rollback script, then check again |
@@ -103,7 +104,7 @@ powershell -ExecutionPolicy Bypass -File .\Rollback-AcerServiceHandleLeak.ps1
 4. Marks the service, so that you, an administrator or an AI agent can find out where the file came from:
 
 ```text
-PATCHED, not the vendor's original file: handle leak fix v0.2.0. Source and rollback: https://github.com/logunovFGP/acer-service-handle-leak-fix
+PATCHED, not the vendor's original file: handle leak fix v0.3.0. Source and rollback: https://github.com/logunovFGP/acer-service-handle-leak-fix
 ```
 
 The mark is the service description, visible in `services.msc`. `patch-info.json` next to the patched file keeps the hashes, the original path and the original description. To list marked services:
@@ -121,7 +122,9 @@ Get-CimInstance Win32_Service | Where-Object Description -like 'PATCHED*' | Form
 
 Roll back before you install an Acer driver update yourself.
 
-## The bug
+## The bugs
+
+### The big leak: checking whether a helper is running
 
 Both services check whether their helper process is running. They list all processes and open each one to read its name:
 
@@ -137,6 +140,24 @@ for (i = 0; i < count; i++) {
 ```
 
 This is a reconstruction from the machine code, not Acer's source. One pass loses one handle for every process the service can open. The pass is repeated while the helper starts, up to 20 times in `AASSvc`, and then again and again for as long as the service runs.
+
+### The small leak in `AASSvc`: starting a helper
+
+Once a minute `AASSvc` starts `AcerHardwareService.exe` as the logged-in user. The new copy ends right away, but the service keeps three handles for it: about 180 per hour. Each of them also keeps the ended process in memory.
+
+```c
+WTSQueryUserToken(session, &token);          // handle 1
+CreateEnvironmentBlock(&environment, token, TRUE);
+...
+OpenProcessToken(winlogon, TOKEN_DUPLICATE, &token);   // overwrites handle 1, nobody can close it now
+DuplicateTokenEx(token, ..., &newToken);
+CreateProcessAsUserW(newToken, ..., &info);  // handles 2 and 3: info.hProcess, info.hThread
+CloseHandle(token);
+CloseHandle(newToken);
+// CloseHandle(info.hProcess) and CloseHandle(info.hThread) are missing
+```
+
+`AcerSystemCentralService.exe` contains the same function, but on the test laptop it did not call it repeatedly and its handle count stayed flat. The patch leaves that one alone.
 
 ## Measurements
 
@@ -170,7 +191,18 @@ Version 0.2.0, installed on 23 December 2026 on the same laptop with about 370 r
 | 4.8 minutes | 112 | 124 |
 | 8 minutes | 110 | 133 |
 
-`ASMSvc` no longer grows. `AASSvc` still gains about three handles per minute, roughly 200 per hour instead of about 11,300. This is a second, much smaller leak in Acer's code, and this patch does not fix it yet: once a minute the service starts `AcerHardwareService.exe`, the new copy ends right away, and the service never closes the handles it got for it. The patch did not cause it. Windows prefetch records from 19 December, before the patch, show the original starting the same program at whole-minute intervals.
+`ASMSvc` no longer grows. `AASSvc` still gained three handles per minute, about 180 per hour instead of about 11,300. That was [the small leak](#the-small-leak-in-aassvc-starting-a-helper), which version 0.3.0 fixes too. The patch did not cause it. Windows prefetch records from 19 December, before the patch, show the original starting the same program at whole-minute intervals.
+
+Version 0.3.0, installed over it on the same day. `AcerSystemCentralService.exe` did not change, so this is `AASSvc` only:
+
+| Time since the service started | Starts of `AcerHardwareService.exe` | Handles |
+|---|---|---|
+| 0.8 minutes | 0 | 109 |
+| 2.8 minutes | 2 | 109 |
+| 4.8 minutes | 4 | 109 |
+| 5.3 minutes | 5 | 110 |
+
+Version 0.2.0 would have gained three handles per start. `ASMSvc` still held 110 handles 24 minutes after its start.
 
 ### After the Acer update 1.2.112.0: still leaking
 
@@ -188,6 +220,8 @@ The update replaced only the extension package. Both service files kept the same
 
 ## The patch
 
+### The big leak
+
 In each affected loop, the instruction right after `K32GetModuleBaseNameW` is replaced with a call to a small stub. The stub closes the handle and then runs the replaced instruction:
 
 ```asm
@@ -199,10 +233,19 @@ add  rsp, 28h
 ret
 ```
 
-| File | Loops, virtual address | Stubs, file offset |
+| File | Loops, virtual address | Stub, file offset |
 |---|---|---|
 | `AcerSystemCentralService.exe` | `140007514`, `1400079C1` | `0x30780`, `0x307A0` |
-| `AcerCentralService.exe` | `140007274`, `1400075A1`, `1400079B4` | `0x30970`, `0x30990`, `0x309B0` |
+| `AcerCentralService.exe` | `140007274`, `1400075A1`, `1400079B4` | `0x30970` for all three |
+
+### The small leak
+
+Two more stubs in `AcerCentralService.exe`, in the function at `140006080` that starts programs:
+
+| Place, virtual address | Stub, file offset | What it does |
+|---|---|---|
+| `140006112`, before `CreateToolhelp32Snapshot` | `0x30990` | Closes the user token after its last use and before it is overwritten |
+| `1400062E7`, after `CreateProcessAsUserW` succeeded | `0x309B0` | Closes the process and thread handles. All three callers ignore them |
 
 The stubs use empty space at the end of the code section. One more edit makes the section size in the file header cover them. Every edit, with the old and new bytes, is in the table at the top of the script.
 
@@ -217,7 +260,7 @@ Get-FileHash .\patched\*.exe
 
 - **Hashes:** compare them with the table above.
 - **Bytes:** `fc.exe /b original.exe patched.exe` must list only the edits from the script.
-- **Behaviour:** [`verify/emulate.py`](verify/emulate.py) runs every changed place in an emulator. The original closes nothing, the patched file closes the right handle exactly once, and the registers and the stack stay the same.
+- **Behaviour:** [`verify/emulate.py`](verify/emulate.py) runs every changed place in an emulator. In the loops the original closes nothing, and the patched file closes the right handle exactly once. For `AcerCentralService.exe` it also runs the whole function that starts a program, once normally and once for each Windows call that can fail. The original leaks three handles per start, the patched file none, and no handle is closed twice.
 
 ```powershell
 uv run --with pefile --with unicorn verify/emulate.py <original.exe> .\patched\AcerCentralService.exe
@@ -225,7 +268,7 @@ uv run --with pefile --with unicorn verify/emulate.py <original.exe> .\patched\A
 
 ## Known issues and limits
 
-- `AASSvc` still leaks about three handles per minute after the patch, see [the results](#with-the-patch-installed).
+- When a Windows call fails while `AASSvc` starts a program, Acer's code can still lose a handle or two. The patch does not cover these rare cases.
 - Not tested yet: a restart and long uptime with the patch, fan control, sleep and hibernation.
 - `Acer Incorporated Extension Driver Update (1.2.112.0)` from Windows Update does not fix the leak. On the test laptop it left both service files unchanged, so the patch still fits. See [the measurements](#after-the-acer-update-121120-still-leaking).
 - The patch breaks the file's digital signature. Windows still starts it by default, but Smart App Control, an application control policy or security software may block it.
