@@ -33,7 +33,7 @@ Get-Process $names -ErrorAction SilentlyContinue | Select-Object Name, HandleCou
 
 The leak is there if the second numbers are hundreds higher and never go back down. On the test laptop each service gained about 825 handles in a minute.
 
-Then [check your computer](README.md#easy-install) with a double-click, or with the [check script](README.md#check-your-computer-first). It tells you whether the patch fits your file.
+Then [check your computer](README.md#fix-it) with a double-click, or with the [check script](TECHNICAL.md#check-with-commands). It tells you whether the patch fits your file.
 
 ## Is it something else?
 
@@ -67,4 +67,4 @@ Then [check your computer](README.md#easy-install) with a double-click, or with 
 
 ## Where this comes from
 
-The laptop reports are linked in [Affected computers](README.md#affected-computers), the numbers from the test laptop are in [Measurements](README.md#measurements).
+The laptop reports are linked in [Affected computers](TECHNICAL.md#affected-computers), the numbers from the test laptop are in [Measurements](TECHNICAL.md#measurements).

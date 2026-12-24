@@ -14,7 +14,7 @@ param(
     [string]$OutputFolder = '.\patched'
 )
 
-# Each edit: file offset, bytes that must be there, bytes to write. The README explains every one.
+# Each edit: file offset, bytes that must be there, bytes to write. TECHNICAL.md explains every one.
 $Services = @(
     @{
         Name = 'ASMSvc'; File = 'AcerSystemCentralService.exe'; FileVersion = '1.0.1019.0'; CopyFolder = $true

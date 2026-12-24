@@ -1,0 +1,61 @@
+title: "Acer service fix"
+version: "0.3.0"
+repo: acer-service-handle-leak-fix
+other: mtkbtsvc-handle-leak-fix
+other_name: {"en": "Fix for mtkbtsvc.exe", "ru": "Исправление mtkbtsvc.exe"}
+url: https://logunovfgp.github.io
+baseurl: /acer-service-handle-leak-fix
+plugins: [jekyll-sitemap]
+# The scripts come only from GitHub Releases, so that there is one place to download them.
+exclude: ["*.ps1", "*.cmd", LICENSE, verify]
+meter:
+  - {name: "AcerSystemCentralService.exe", age: "77", handles: "1,075,353", level: hot}
+  - {name: "AcerCentralService.exe", age: "77", handles: "871,910", level: hot}
+  - {name: "AcerSystemCentralService.exe", age: "ok", handles: "112", level: ok}
+  - {name: "AcerCentralService.exe", age: "ok", handles: "117", level: ok}
+defaults:
+  - scope: {path: "README.md"}
+    values:
+      layout: default
+      permalink: /
+      lang: en
+      title: "AcerCentralService.exe: memory leak and high handle count, free fix"
+      description: "AcerCentralService.exe and AcerSystemCentralService.exe leak handles on Acer Nitro and Predator laptops and can slow them down. How to check it and a free fix with rollback that keeps NitroSense fan control."
+      twin: /ru/
+      twin_lang: ru
+      home: true
+  - scope: {path: "README.ru.md"}
+    values:
+      layout: default
+      permalink: /ru/
+      lang: ru
+      title: "AcerCentralService.exe: утечка памяти на Acer Nitro и Predator, исправление"
+      description: "AcerCentralService.exe и AcerSystemCentralService.exe копят дескрипторы, ноутбук Acer Nitro или Predator может тормозить. Как проверить и бесплатное исправление с откатом, управление вентиляторами остаётся."
+      twin: /
+      twin_lang: en
+      home: true
+  - scope: {path: "SYMPTOMS.md"}
+    values:
+      layout: default
+      permalink: /symptoms/
+      lang: en
+      title: "Acer Nitro slow after a few days: AcerCentralService.exe leak symptoms and test"
+      description: "How to recognize the handle leak in Acer Agent Service and Acer System Monitor Service, a one-minute PowerShell test, and how to tell it from other memory leaks."
+  - scope: {path: "TECHNICAL.md"}
+    values:
+      layout: default
+      permalink: /technical/
+      lang: en
+      title: "AcerCentralService.exe handle leak: cause, measurements and binary patch"
+      description: "Why AASSvc and ASMSvc never close process handles, measurements over 77 hours, affected Nitro and Predator models, SHA-256 values and the patch byte by byte."
+      twin: /ru/technical/
+      twin_lang: ru
+  - scope: {path: "TECHNICAL.ru.md"}
+    values:
+      layout: default
+      permalink: /ru/technical/
+      lang: ru
+      title: "Утечка хендлов в AcerCentralService.exe: причина, замеры и патч"
+      description: "Почему службы AASSvc и ASMSvc не закрывают хендлы процессов, замеры за 77 часов, список моделей Nitro и Predator, SHA-256 и разбор патча по байтам."
+      twin: /technical/
+      twin_lang: en

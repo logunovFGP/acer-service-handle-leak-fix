@@ -1,0 +1,110 @@
+{%- assign ru = false -%}{%- if page.lang == "ru" -%}{%- assign ru = true -%}{%- endif -%}
+{%- assign github = "https://github.com/logunovFGP/" | append: site.repo -%}
+{%- assign zip = github | append: "/releases/latest/download/" | append: site.repo | append: ".zip" -%}
+{%- assign visits = "https://hits.sh/logunovfgp.github.io/" | append: site.repo -%}
+<!doctype html>
+<html lang="{{ page.lang | default: 'en' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title | escape }}</title>
+<meta name="description" content="{{ page.description | escape }}">
+<link rel="canonical" href="{{ page.url | absolute_url }}">
+{% if page.twin %}<link rel="alternate" hreflang="{{ page.lang }}" href="{{ page.url | absolute_url }}">
+<link rel="alternate" hreflang="{{ page.twin_lang }}" href="{{ page.twin | absolute_url }}">
+{% endif %}<meta property="og:type" content="website">
+<meta property="og:title" content="{{ page.title | escape }}">
+<meta property="og:description" content="{{ page.description | escape }}">
+<meta property="og:url" content="{{ page.url | absolute_url }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23b3400e'/%3E%3Cpath d='M3 12V9h2v3zm4 0V6h2v6zm4 0V3h2v9z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+/* Looks like Windows Task Manager on purpose: that is where visitors just saw the problem. Only fonts that Windows has. */
+:root{color-scheme:light dark;--bg:#f3f3f3;--card:#fff;--line:#dcdcdc;--text:#1b1b1b;--soft:#5a5a5a;--link:#0054a6;--go:#005fb8;--go-hover:#004c93;--go-text:#fff;--warm:#ffe3a6;--hot:#ffb27a;--ok:#cdebcb;--level:#241300;
+--body:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--big:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1c;--card:#272727;--line:#3d3d3d;--text:#f2f2f2;--soft:#b8b8b8;--link:#7cc8ff;--go:#5fc3ff;--go-hover:#8ad3ff;--go-text:#00233a;--warm:#6b4d10;--hot:#8f3f10;--ok:#1f5423;--level:#fff}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--text);font:1.0625rem/1.65 var(--body)}
+a{color:var(--link);text-underline-offset:.18em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px;border-radius:3px}
+.wrap{max-width:72rem;margin:auto;padding:0 clamp(1rem,4vw,2.5rem)}
+.top{border-bottom:1px solid var(--line);background:var(--card)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:.2rem 1.4rem;align-items:center;min-height:3.2rem}
+.top a{color:var(--soft);text-decoration:none;padding:.45rem 0;border-bottom:2px solid transparent}
+.top a:hover{color:var(--text)}
+.top a[aria-current]{color:var(--text);border-color:var(--go)}
+.top .name{font-weight:650;color:var(--text);margin-right:auto}
+.hero{padding:clamp(2rem,6vw,4.5rem) 0 clamp(1.5rem,4vw,3rem)}
+.hero .wrap{display:grid;gap:2rem clamp(2rem,5vw,4rem);align-items:center}
+h1{font:650 clamp(1.7rem,1.1rem + 2.6vw,3.1rem)/1.12 var(--big);letter-spacing:-.015em;margin:0;overflow-wrap:anywhere;text-wrap:balance}
+@media (min-width:60rem){.home .hero .wrap{grid-template-columns:1.05fr 1fr}}
+.get{display:inline-block;margin:1.6rem 1rem 0 0;padding:.75rem 1.4rem;border-radius:5px;background:var(--go);color:var(--go-text);font-weight:600;text-decoration:none;transition:background-color .15s,transform .15s}
+.get:hover{background:var(--go-hover)}
+.get:active{transform:translateY(1px)}
+.note{color:var(--soft);font-size:.92rem;margin:.8rem 0 0}
+.meter{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 18px 40px -24px #0007;overflow:hidden}
+.meter figcaption{padding:.7rem 1rem;color:var(--soft);font-size:.9rem;border-top:1px solid var(--line)}
+.meter table{width:100%;border-collapse:collapse}
+.meter th,.meter td{padding:.6rem 1rem;text-align:left;border:0;border-bottom:1px solid var(--line);font-weight:400}
+.meter tr:last-child>*{border-bottom:0}
+.meter thead th{color:var(--soft);font-size:.85rem;padding:.45rem 1rem}
+.meter tbody th{overflow-wrap:anywhere}
+.meter small{display:block;color:var(--soft);font-size:.85rem}
+.meter .n{text-align:right;font:600 clamp(1.05rem,.8rem + 1vw,1.5rem) var(--mono);color:var(--level);white-space:nowrap}
+.meter thead .n{font:400 .85rem var(--body);color:var(--soft)}
+.warm{background:var(--warm)}.hot{background:var(--hot)}.ok{background:var(--ok)}
+article{background:var(--card);border-top:1px solid var(--line);padding:clamp(1rem,3vw,2rem) 0 4rem}
+article .wrap>*{max-width:46rem}
+article .wrap>table,article .wrap>pre,article .wrap>div{max-width:none}
+h2{font:650 clamp(1.35rem,1.1rem + 1vw,1.8rem)/1.25 var(--big);margin:2.8rem 0 .8rem;scroll-margin-top:1rem}
+h3{font:650 1.15rem/1.35 var(--big);margin:2rem 0 .5rem}
+li{margin:.4rem 0}
+code{font:.92em var(--mono);background:color-mix(in srgb,var(--text) 8%,transparent);border-radius:3px;padding:.1em .3em;overflow-wrap:anywhere}
+h1 code,h2 code,h3 code{background:none;padding:0}
+pre{overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem;font-size:.92rem;line-height:1.5}
+pre code{background:none;padding:0;overflow-wrap:normal}
+article table{display:block;overflow-x:auto;border-collapse:collapse;margin:1.2rem 0;font-size:.97rem}
+article th,article td{padding:.5rem .8rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);min-width:7rem}
+article th{color:var(--soft);font-weight:600}
+footer{border-top:1px solid var(--line);padding:1.6rem 0 2.5rem;color:var(--soft);font-size:.93rem}
+footer p{margin:.4rem 0;max-width:60rem}
+footer img{vertical-align:middle}
+</style>
+</head>
+<body{% if page.home %} class="home"{% endif %}>
+<header class="top"><nav class="wrap" aria-label="{% if ru %}Разделы{% else %}Main{% endif %}">
+{%- if ru %}{% assign home = "/ru/" %}{% assign tech = "/ru/technical/" %}{% else %}{% assign home = "/" %}{% assign tech = "/technical/" %}{% endif %}
+<a class="name" href="{{ home | relative_url }}"{% if page.url == home %} aria-current="page"{% endif %}>{{ site.title }}</a>
+<a href="{{ '/symptoms/' | relative_url }}"{% if page.url == '/symptoms/' %} aria-current="page"{% endif %}>{% if ru %}Симптомы (англ.){% else %}Symptoms{% endif %}</a>
+<a href="{{ tech | relative_url }}"{% if page.url == tech %} aria-current="page"{% endif %}>{% if ru %}Технические подробности{% else %}Technical details{% endif %}</a>
+<a href="{{ github }}">GitHub</a>
+{% if page.twin %}<a href="{{ page.twin | relative_url }}" hreflang="{{ page.twin_lang }}" lang="{{ page.twin_lang }}">{% if ru %}English{% else %}Русский{% endif %}</a>{% endif %}
+</nav></header>
+<main>
+{% assign parts = content | split: "</h1>" %}
+<div class="hero"><div class="wrap">
+<div>
+{{ parts[0] }}</h1>
+{% if page.home %}<a class="get" href="{{ zip }}">{% if ru %}Скачать исправление{% else %}Download the fix{% endif %}</a>
+<p class="note">{% if ru %}ZIP, версия {{ site.version }}. Для Windows 11 и 10. Бесплатно, с открытым кодом.{% else %}ZIP, version {{ site.version }}. For Windows 11 and 10. Free and open source.{% endif %}</p>{% endif %}
+</div>
+{% if page.home %}<figure class="meter"><table>
+<thead><tr><th scope="col">{% if ru %}Имя{% else %}Name{% endif %}</th><th scope="col" class="n">{% if ru %}Дескрипторы{% else %}Handles{% endif %}</th></tr></thead>
+<tbody>{% for m in site.meter %}
+<tr><th scope="row">{{ m.name }}<small>{% if m.age == "ok" %}{% if ru %}с патчем, через 25 часов{% else %}with the patch, after 25 hours{% endif %}{% elsif m.age == "3" %}{% if ru %}оригинал, через 3 часа{% else %}original, after 3 hours{% endif %}{% else %}{% if ru %}оригинал, через {{ m.age }} часов{% else %}original, after {{ m.age }} hours{% endif %}{% endif %}</small></th><td class="n {{ m.level }}">{% if ru %}{{ m.handles | replace: ",", "&nbsp;" }}{% else %}{{ m.handles }}{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+<figcaption>{% if ru %}Измерено на одном и том же ноутбуке, Acer Nitro 16 AN16-41.{% else %}Measured on the same laptop, an Acer Nitro 16 AN16-41.{% endif %}</figcaption></figure>{% endif %}
+</div></div>
+<article><div class="wrap">
+{{ parts[1] }}
+</div></article>
+</main>
+<footer><div class="wrap">
+<p>{% if ru %}Неофициальный проект, с Acer и MediaTek не связан. Скачивай файлы только отсюда или с <a href="{{ github }}/releases">GitHub</a>.{% else %}Unofficial project, not connected with Acer or MediaTek. Download the files only from here or from <a href="{{ github }}/releases">GitHub</a>.{% endif %}</p>
+<p>{% if ru %}Похожая утечка{% else %}Similar leak{% endif %}: <a href="https://logunovfgp.github.io/{{ site.other }}{{ home }}">{% if ru %}{{ site.other_name.ru }}{% else %}{{ site.other_name.en }}{% endif %}</a></p>
+<p><a href="{{ visits }}/"><img src="{{ visits }}.svg?label={% if ru %}%D0%BF%D0%BE%D1%81%D0%B5%D1%89%D0%B5%D0%BD%D0%B8%D1%8F{% else %}visits{% endif %}&amp;color=005fb8" alt="{% if ru %}Счётчик посещений{% else %}Visit counter{% endif %}" height="20"></a> {% if ru %}Посещения считает сервис hits.sh, других счётчиков здесь нет.{% else %}Visits are counted by hits.sh. There is no other tracking on this page.{% endif %}</p>
+</div></footer>
+</body>
+</html>
