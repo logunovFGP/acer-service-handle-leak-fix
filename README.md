@@ -1,4 +1,4 @@
-# AcerCentralService.exe and AcerSystemCentralService.exe hold millions of handles: the fix
+# AcerCentralService.exe holds millions of handles: the fix
 
 <!-- {% comment %} The part up to the end mark is shown on GitHub only. The website has its own buttons and table. -->
 
@@ -14,7 +14,7 @@
 
 <!-- {% endcomment %} -->
 
-These two background services come with Acer Nitro and Predator laptops that have NitroSense or PredatorSense. Both have the same bug. They look through all running programs again and again, take a *handle* for each one, which is like a ticket, and never give it back.
+`AcerCentralService.exe` and `AcerSystemCentralService.exe` are background services on Acer Nitro and Predator laptops with NitroSense or PredatorSense. Both have the same bug. They look through all running programs again and again, take a *handle* for each one, which is like a ticket, and never give it back.
 
 After a few days each service can hold about a million. Owners report that the laptop then gets slow and unstable until they restart it.
 
