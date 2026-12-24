@@ -20,6 +20,15 @@ After a few days each service can hold about a million. Owners report that the l
 
 This free patch stops the leak, and fan control keeps working. It is unofficial and not made by Acer.
 
+## Contents
+
+- [Do you have this problem?](#do-you-have-this-problem)
+- [Fix it](#fix-it)
+- [If Check says that the patch does not fit](#if-check-says-that-the-patch-does-not-fit)
+- [Is it safe?](#is-it-safe)
+- [Which laptops have it?](#which-laptops-have-it)
+- [More](#more)
+
 ## Do you have this problem?
 
 1. Open Task Manager with `Ctrl+Shift+Esc` and go to **Details**.
