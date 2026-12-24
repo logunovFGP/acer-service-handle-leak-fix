@@ -16,6 +16,28 @@ These services come with NitroSense and PredatorSense laptops. This is an unoffi
 > [!WARNING]
 > **An update can undo this patch.** Windows Update, NitroSense, PredatorSense or an Acer driver update can replace the files or point the service back at Acer's own file. The leak then comes back without any message. After every such update, [run the check again](#check-your-computer-first).
 
+## Contents
+
+- [Symptoms](#symptoms)
+- [Affected computers](#affected-computers)
+- [Supported files](#supported-files)
+- [Check your computer first](#check-your-computer-first)
+- [Install and roll back](#install-and-roll-back)
+- [The bugs](#the-bugs)
+  - [The big leak: checking whether a helper is running](#the-big-leak-checking-whether-a-helper-is-running)
+  - [The small leak in `AASSvc`: starting a helper](#the-small-leak-in-aassvc-starting-a-helper)
+- [Measurements](#measurements)
+  - [With the patch installed](#with-the-patch-installed)
+  - [After the Acer update 1.2.112.0: still leaking](#after-the-acer-update-121120-still-leaking)
+- [The patch](#the-patch)
+  - [The big leak](#the-big-leak)
+  - [The small leak](#the-small-leak)
+- [Verify it yourself](#verify-it-yourself)
+- [Known issues and limits](#known-issues-and-limits)
+- [Related](#related)
+- [Search terms](#search-terms)
+- [License](#license)
+
 ## Symptoms
 
 - `AcerCentralService.exe` or `AcerSystemCentralService.exe` holds tens of thousands to millions of handles. To see it, open Task Manager, Details, right-click a column header, Select columns, Handles.
