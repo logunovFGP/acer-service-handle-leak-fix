@@ -207,6 +207,16 @@ Version 0.3.0, installed over it on the same day. `AcerSystemCentralService.exe`
 
 Version 0.2.0 would have gained three handles per start. `ASMSvc` still held 110 handles 24 minutes after its start.
 
+One run of 13 hours, after the Windows restart on 23 December 2026. The laptop slept for 8 hours 36 minutes of it, between the last two rows:
+
+| Time since the service started | `ASMSvc` 0.2.0 | `AASSvc` 0.3.0 |
+|---|---|---|
+| 2 minutes | 114 | 115 |
+| 26 minutes | 112 | 115 |
+| 1 hour 43 minutes | 112 | 115 |
+| 2 hours 2 minutes | 112 | 113 |
+| 13 hours 2 minutes, after a night of sleep | 112 | 113 |
+
 ### After the Acer update 1.2.112.0: still leaking
 
 Tested on 23 December 2026 on Windows 11 build 26300.10251, after installing `Acer Incorporated Extension Driver Update (1.2.112.0)` from Windows Update and restarting:
