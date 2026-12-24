@@ -11,7 +11,7 @@ Binary patch for two Acer background services, Acer Agent Service (`AASSvc`) and
 
 These services come with NitroSense and PredatorSense laptops. This is an unofficial fix, not made or endorsed by Acer. No Acer files are included: the script changes a copy of the file that is already on your computer.
 
-> **Status: early.** Checked in an emulator and installed on one laptop on 23 December 2026, see [the results](#with-the-patch-installed). Fan control works, after [restarting NitroSense](#install-and-roll-back). The patch survives a Windows restart. Long uptime and longer sleep have not been tested yet.
+> **Status: early.** Checked in an emulator and installed on one laptop on 23 December 2026, see [the results](#with-the-patch-installed). Fan control works, after [restarting NitroSense](#install-and-roll-back). The patch survives a Windows restart. It also ran for 13 hours, including a night of sleep, without leaking. Several days of uptime have not been tested yet.
 
 > [!WARNING]
 > **An update can undo this patch.** Windows Update, NitroSense, PredatorSense or an Acer driver update can replace the files or point the service back at Acer's own file. The leak then comes back without any message. After every such update, [run the check again](#check-your-computer-first).
@@ -275,8 +275,9 @@ uv run --with pefile --with unicorn verify/emulate.py <original.exe> .\patched\A
 - NitroSense 5.0.1327.0 got stuck on the test laptop after the installation had restarted `AASSvc`. The patched service still answered every request, and restarting the app solved it. In the app's code, the sensor display waits for each reply without a time limit, so any restart of `AASSvc` can probably cause this, also without the patch.
 - Fan control with the patch, tested in NitroSense: Max took both fans from about 2,400 to 6,800 RPM within 5 seconds, and Auto brought them back down.
 - Windows restart with the patch, tested on 23 December 2026: both services started from the patched files, NitroSense connected by itself, and the handle counts did not grow. `ASMSvc` held 114 handles 2 minutes after its start and 110 after 5 minutes, `AASSvc` 115 and 113.
-- Short sleep with the patch, tested on 24 December 2026: after 11 seconds of Modern Standby both services kept running, NitroSense stayed connected, and the handle counts did not grow (112 and 115). That is too short to say anything about a night of sleep.
-- Not tested yet: long uptime with the patch, longer sleep and hibernation.
+- Short sleep with the patch, tested on 24 December 2026: after 11 seconds of Modern Standby both services kept running, NitroSense stayed connected, and the handle counts did not grow (112 and 115).
+- Night of sleep with the patch, tested on 24 December 2026: after 13 hours of uptime, 8 hours 36 minutes of them in Modern Standby with the lid closed, both services were still the same processes and held 112 (`ASMSvc`) and 113 (`AASSvc`) handles. Without the patch, `ASMSvc` held 57,104 and `AASSvc` 41,800 after only 3 hours. NitroSense stayed connected, temperatures and fan speeds were answered, and Windows logged no service errors during the night. Windows pauses most work in standby, so the 4 hours 25 minutes awake are the stronger part of this test.
+- Not tested yet: several days of uptime with the patch, and hibernation.
 - `Acer Incorporated Extension Driver Update (1.2.112.0)` from Windows Update does not fix the leak. On the test laptop it left both service files unchanged, so the patch still fits. See [the measurements](#after-the-acer-update-121120-still-leaking).
 - The patch breaks the file's digital signature. Windows still starts it by default, but Smart App Control, an application control policy or security software may block it.
 - An update can undo the patch, see the warning at the top.
