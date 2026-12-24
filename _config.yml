@@ -59,3 +59,5 @@ defaults:
       description: "Почему службы AASSvc и ASMSvc не закрывают хендлы процессов, замеры за 77 часов, список моделей Nitro и Predator, SHA-256 и разбор патча по байтам."
       twin: /technical/
       twin_lang: en
+  - scope: {path: google32924a5af68eebb2.html} # proof of ownership for Google Search Console, not a page
+    values: {sitemap: false}
