@@ -1,6 +1,6 @@
 # AcerCentralService.exe and AcerSystemCentralService.exe handle leak fix
 
-[Русская версия](README.ru.md)
+**[Download ZIP](https://github.com/logunovFGP/acer-service-handle-leak-fix/archive/refs/heads/main.zip)** · [Easy install](#easy-install) · [Русская версия](README.ru.md)
 
 Binary patch for two Acer background services, Acer Agent Service (`AASSvc`) and Acer System Monitor Service (`ASMSvc`), that open a handle to every running process and never close it. After a few days of uptime each service holds around a million handles.
 
@@ -21,6 +21,7 @@ These services come with NitroSense and PredatorSense laptops. This is an unoffi
 - [Symptoms](#symptoms)
 - [Affected computers](#affected-computers)
 - [Supported files](#supported-files)
+- [Easy install](#easy-install)
 - [Check your computer first](#check-your-computer-first)
 - [Install and roll back](#install-and-roll-back)
 - [The bugs](#the-bugs)
@@ -81,9 +82,27 @@ The patch works **only** with these exact files. The script compares the SHA-256
 
 Written and tested on: Acer Nitro 16 AN16-41, Windows 11 26H2 build 26300.10251, x64.
 
+## Easy install
+
+You need no Git, no commands and no knowledge of PowerShell.
+
+1. **[Download the ZIP file](https://github.com/logunovFGP/acer-service-handle-leak-fix/archive/refs/heads/main.zip).**
+2. Right-click the ZIP file and choose **Extract All**. Open the new folder until you see the files `Check`, `Install` and `Rollback`.
+3. Double-click **Check**. It changes nothing and tells you whether the patch fits your computer.
+4. If it fits, double-click **Install**. Type `Y`, press Enter, and choose **Yes** when Windows asks for administrator rights.
+5. Restart the computer.
+
+**To undo it,** double-click **Rollback** in the same folder. If you deleted the folder, download the ZIP file again.
+
+**After every driver or Windows update,** run **Check** again, because an update can remove the patch.
+
+**Windows may warn you** about an unknown publisher, because these files are not signed. If you downloaded them from this page, choose **More info**, then **Run anyway**, or just **Run**. Do not run copies from other websites. If Smart App Control blocks the files, the easy way does not work on your computer.
+
+If **Check** or **Install** asks you to restart the computer first, do it: the service then holds so many handles that restarting it could freeze Windows for minutes.
+
 ## Check your computer first
 
-Changes nothing and does not need administrator rights:
+This is the same check with commands, for technical users. It changes nothing and does not need administrator rights. Clone the repository, or go to the folder with the extracted ZIP file and run only the last line:
 
 ```powershell
 git clone https://github.com/logunovFGP/acer-service-handle-leak-fix
@@ -109,7 +128,7 @@ powershell -ExecutionPolicy Bypass -File .\Fix-AcerServiceHandleLeak.ps1
 > [!IMPORTANT]
 > **Restart NitroSense or PredatorSense after installing and after rolling back.** Both restart Acer's services, and an app that was open at that moment can stay stuck: `--` instead of temperatures, 0 RPM, and fan buttons that do nothing. Closing the window may not be enough, so end `NitroSense.exe` in Task Manager and open it again, or restart the laptop.
 
-In PowerShell opened as administrator:
+Without commands: [Easy install](#easy-install). With commands, open PowerShell as administrator and first go to the folder with the files, because the window usually opens in `C:\Windows\System32`: `cd "C:\path\to\acer-service-handle-leak-fix"`. Then run this command:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Fix-AcerServiceHandleLeak.ps1 -Action Install
@@ -303,6 +322,7 @@ uv run --with pefile --with unicorn verify/emulate.py <original.exe> .\patched\A
 
 ## Known issues and limits
 
+- The double-click files were tested on 24 December 2026 with a harmless stand-in for the patch script, in 32 situations. With the real services, only **Check** was run. User Account Control is switched off on the test laptop, so the administrator prompt itself has not been tested yet.
 - When a Windows call fails while `AASSvc` starts a program, Acer's code can still lose a handle or two. The patch does not cover these rare cases.
 - NitroSense 5.0.1327.0 got stuck on the test laptop after the installation had restarted `AASSvc`. The patched service still answered every request, and restarting the app solved it. In the app's code, the sensor display waits for each reply without a time limit, so any restart of `AASSvc` can probably cause this, also without the patch.
 - Fan control with the patch, tested in NitroSense: Max took both fans from about 2,400 to 6,800 RPM within 5 seconds, and Auto brought them back down.
